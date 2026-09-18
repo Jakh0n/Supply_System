@@ -1,0 +1,23 @@
+---
+description: Backend conventions for Express and Mongoose code
+globs: backend/**/*.js
+alwaysApply: false
+---
+
+# Backend Standards
+
+- Follow the existing CommonJS style and existing formatting in the file being changed.
+- Keep routes thin: authenticate, authorize, validate, call domain/service logic, and format the response.
+- Put reusable business logic in `backend/services` and persistence schemas in `backend/models`.
+- Use Mongoose APIs; do not introduce raw MongoDB driver access without a demonstrated limitation.
+- Authenticate first, then enforce roles with middleware from `backend/middleware/auth.js`.
+- Inventory and administrative APIs intended for both privileged roles must use `requireAdminOrEditor`; admin-only destructive actions must use `requireAdmin`.
+- Validate every client-controlled field with express-validator and reinforce invariants in Mongoose schemas.
+- Never trust role, branch, user ID, ownership, totals, or calculated balances supplied by the client.
+- Use atomic updates or MongoDB transactions for operations that change multiple related records.
+- Prevent duplicate side effects with source identifiers or idempotency checks for status-driven operations.
+- Never clamp invalid stock deductions silently. Reject insufficient inventory with a clear conflict response.
+- Add indexes for fields used together in frequent filters and sorts.
+- Use async/await with explicit error handling. Do not swallow errors or leave promises unhandled.
+- Return `400` for invalid input, `401` for missing/invalid authentication, `403` for authorization, `404` for missing resources, and `409` for state conflicts.
+- Do not expose stack traces, database internals, credentials, or tokens in API responses or logs.

@@ -1,0 +1,22 @@
+---
+description: Frontend conventions for the Next.js application
+globs: frontend/src/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Frontend Standards
+
+- Use App Router conventions only. Do not create a `pages/` directory.
+- Use functional React components and explicit TypeScript props and return types.
+- Default to Server Components for new routes; add `"use client"` only for hooks, events, browser APIs, or interactive state.
+- Match the current route structure under `frontend/src/app/[locale]`.
+- Check `frontend/src/components/ui` and existing feature components before creating new UI primitives.
+- Use Tailwind utilities only. Avoid CSS modules, styled-components, and static inline styles.
+- Use `@/i18n/navigation` for locale-aware links and routing where the project already does so.
+- Put shared API shapes in `frontend/src/types` and API calls in `frontend/src/lib/api.ts`.
+- Use TanStack Query hooks for server state when the surrounding feature uses them. Do not duplicate query state in components.
+- Keep local state minimal and never store values that can be derived during render.
+- Show intentional loading, empty, success, and error states. User-visible failures must not exist only in the console.
+- Design mobile-first with accessible labels, keyboard behavior, and touch targets of at least 44px where practical.
+- Avoid large page components. Extract focused table, filter, dialog, statistics, and empty-state components.
+- Preserve current behavior and translations while refactoring; do not mix unrelated visual cleanup into feature work.

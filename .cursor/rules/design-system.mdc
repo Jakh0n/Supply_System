@@ -1,0 +1,23 @@
+---
+description: Calm, deliberate UI standards that prevent generic AI-generated design
+globs: frontend/src/**/*.{tsx,ts}
+alwaysApply: false
+---
+
+# Product Design Standards
+
+- Before laying out a screen, state its single most important user task and what content should visually recede.
+- Design for daily restaurant operations: fast scanning, low cognitive load, clear status, and safe actions.
+- Content creates hierarchy through spacing, typography, alignment, and contrast; containers are secondary.
+- Use one restrained accent color. Reserve red, amber, and green for actual error, warning, and success states.
+- Do not add decorative gradients, glassmorphism, oversized hero sections, emoji icons, or tracked uppercase labels.
+- Do not wrap every section in an identical rounded card. Use borders and shadows only when they communicate grouping or elevation.
+- Reuse the existing typography, spacing, radius, icon, table, form, dialog, and navigation patterns.
+- Prefer one obvious primary action per view. Secondary and destructive actions must have lower visual priority.
+- Use Lucide icons only when they improve recognition. Do not add icons to every label or statistic.
+- Keep data tables compact and scannable on desktop; provide a deliberate mobile representation instead of squeezing all columns.
+- Avoid gratuitous animation. Motion must explain feedback, hierarchy, or a state transition and respect reduced-motion preferences.
+- Every loading, empty, error, permission, and destructive-confirmation state must be specific and actionable.
+- Use real domain language such as Order, Product, Purchase, Branch, and Inventory; avoid generic dashboard copy.
+- Never invent metrics, sample records, or placeholder behavior in production screens.
+- Review the result at mobile and desktop widths before considering the screen complete.

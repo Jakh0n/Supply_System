@@ -1,0 +1,22 @@
+---
+description: Core architecture and engineering rules for Supply System
+alwaysApply: true
+---
+
+# Supply System Architecture
+
+- Treat this as an existing restaurant supply operations product, not a greenfield template.
+- Inspect nearby files and reuse established patterns before adding abstractions.
+- Keep changes additive and narrowly scoped. Do not rewrite working modules without explaining a concrete need.
+- Frontend lives in `frontend/`: Next.js App Router, React, strict TypeScript, Tailwind CSS, shadcn/ui, next-intl, and TanStack Query where already used.
+- Backend lives in `backend/`: Express, CommonJS JavaScript, Mongoose, JWT authentication, and express-validator.
+- Do not upgrade dependencies, change framework versions, or migrate the backend to TypeScript unless explicitly requested.
+- Keep data models, business logic, routes, API clients, hooks, and presentation concerns separate.
+- Prefer small single-purpose files and functions. Extract components when JSX mixes data access, forms, and complex presentation.
+- Reuse shared types from `frontend/src/types` and shared client APIs from `frontend/src/lib/api.ts`.
+- Enforce `admin`, `editor`, and `worker` authorization on the backend. Hidden navigation is never sufficient access control.
+- Validate and sanitize request input. Return explicit HTTP status codes and consistent error responses.
+- Never expose secrets or commit `.env*` files. Never log tokens, credentials, or sensitive user data.
+- Avoid `any`, silent catch blocks, unhandled promises, dead code, and production `console.log`.
+- Preserve existing localization and locale-aware navigation when adding user-facing text or routes.
+- After changes, run the narrowest relevant lint, type-check, tests, or build checks and report failures honestly.
