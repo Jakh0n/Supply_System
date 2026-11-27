@@ -44,7 +44,7 @@ const Navbar: React.FC = () => {
 	}
 
 	const navLinkClass = (href: string) =>
-		`px-2.5 xl:px-3 py-2 rounded-md text-sm font-medium flex items-center transition-colors whitespace-nowrap ${
+		`h-10 px-2.5 xl:px-3 rounded-md text-sm font-medium flex items-center transition-colors whitespace-nowrap ${
 			isActiveLink(href)
 				? 'text-blue-600 bg-blue-50'
 				: 'text-gray-700 hover:text-blue-600 hover:bg-gray-50'
@@ -71,7 +71,11 @@ const Navbar: React.FC = () => {
 								height={32}
 								className='h-8 w-8'
 							/>
-							<h1 className='text-lg sm:text-xl font-bold text-blue-500 hidden sm:block'>
+							<h1
+								className={`text-lg sm:text-xl font-bold text-blue-500 hidden sm:block ml-2 whitespace-nowrap ${
+									isWorker ? 'lg:hidden xl:block' : ''
+								}`}
+							>
 								<span className='text-red-600'>King Kebab</span> Supply
 							</h1>
 							<h1 className='ml-2 text-md font-bold text-gray-900 sm:hidden'>
@@ -82,7 +86,7 @@ const Navbar: React.FC = () => {
 						{/* Desktop navigation links */}
 						<div
 							className={`hidden ml-4 lg:ml-6 flex-1 min-w-0 ${
-								isWorker ? 'xl:flex xl:space-x-1' : 'md:flex md:space-x-2'
+								isWorker ? 'lg:flex lg:gap-1' : 'md:flex md:space-x-2'
 							}`}
 						>
 							{isAdmin && (
@@ -177,7 +181,8 @@ const Navbar: React.FC = () => {
 							<DropdownMenuTrigger asChild>
 								<Button
 									variant='ghost'
-									className='relative h-9 w-9 rounded-full hover:bg-gray-100'
+									className='relative h-11 w-11 rounded-full hover:bg-gray-100'
+									aria-label='Account menu'
 								>
 									<User className='h-4 w-4' />
 								</Button>
@@ -207,19 +212,23 @@ const Navbar: React.FC = () => {
 						</DropdownMenu>
 
 						{/* Mobile / tablet menu dropdown */}
-						<div className={isWorker ? 'xl:hidden' : 'md:hidden'}>
+						<div className={isWorker ? 'lg:hidden' : 'md:hidden'}>
 							<DropdownMenu>
 								<DropdownMenuTrigger asChild>
 									<Button
 										variant='ghost'
 										size='sm'
-										className='h-9 w-9 p-0 hover:bg-gray-100'
+										className='h-11 w-11 p-0 hover:bg-gray-100'
 										aria-label='Toggle mobile menu'
 									>
 										<Menu className='h-5 w-5' />
 									</Button>
 								</DropdownMenuTrigger>
-								<DropdownMenuContent className='w-64' align='end' side='bottom'>
+								<DropdownMenuContent
+									className='w-64 [&_[role=menuitem]]:min-h-11'
+									align='end'
+									side='bottom'
+								>
 									<DropdownMenuLabel className='font-semibold text-gray-900'>
 										Navigation
 									</DropdownMenuLabel>

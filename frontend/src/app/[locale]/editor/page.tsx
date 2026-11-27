@@ -23,7 +23,10 @@ import {
   useUpdateOrderStatus,
 } from "@/hooks/queries";
 import { ordersApi } from "@/lib/api";
-import { generateOrdersChecklistPdf } from "@/services/orders/ordersChecklistPdf";
+import {
+  ChecklistLayout,
+  generateOrdersChecklistPdf,
+} from "@/services/orders/ordersChecklistPdf";
 import { downloadOrdersCsv } from "@/services/orders/ordersCsv";
 import { openOrderPrintWindow } from "@/services/orders/ordersPrint";
 import { Order, OrderFilters, OrderStatus } from "@/types";
@@ -59,9 +62,11 @@ export default function EditorDashboard() {
   const countBaseFilters = useMemo(
     () => ({
       date: filters.date || undefined,
+      dateFrom: filters.date ? undefined : filters.dateFrom,
+      dateTo: filters.date ? undefined : filters.dateTo,
       branch: filters.branch || undefined,
     }),
-    [filters.date, filters.branch],
+    [filters.date, filters.dateFrom, filters.dateTo, filters.branch],
   );
 
   const orderListFilters = useMemo(
@@ -87,7 +92,9 @@ export default function EditorDashboard() {
   const updateOrderMutation = useUpdateOrder();
   const markAllCompletedMutation = useBulkUpdateAllOrdersStatus();
 
-  const hasDateOrBranchFilter = Boolean(filters.date || filters.branch);
+  const hasDateOrBranchFilter = Boolean(
+    filters.date || filters.dateFrom || filters.branch,
+  );
 
   const orders = ordersData?.orders ?? [];
   const totalPages = ordersData?.pagination.pages ?? 1;
@@ -196,13 +203,16 @@ export default function EditorDashboard() {
     markAllCompletedMutation.mutate({
       status: "completed",
       scope,
-      date: filters.date || undefined,
+      // Same date scope as the list on screen ("This week" is a range)
+      date: countBaseFilters.date,
+      dateFrom: countBaseFilters.dateFrom,
+      dateTo: countBaseFilters.dateTo,
       branch: filters.branch || undefined,
       includeDrinkOrders,
     });
   };
 
-  const handleDownloadPDF = async () => {
+  const handleDownloadPDF = async (layout: ChecklistLayout) => {
     if (!filters.date?.trim()) {
       toast.error(tt("selectDatePdf"));
       return;
@@ -223,7 +233,7 @@ export default function EditorDashboard() {
         return;
       }
 
-      await generateOrdersChecklistPdf(response.orders, filters.date);
+      await generateOrdersChecklistPdf(response.orders, filters.date, layout);
       toast.success(
         tt("pdfGenerated", {
           count: response.orders.length,

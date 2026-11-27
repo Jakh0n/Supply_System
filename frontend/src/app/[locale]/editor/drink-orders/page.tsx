@@ -68,9 +68,11 @@ const EditorDrinkOrdersPage = () => {
   const countBaseFilters = useMemo(
     () => ({
       date: filters.date || undefined,
+      dateFrom: filters.date ? undefined : filters.dateFrom,
+      dateTo: filters.date ? undefined : filters.dateTo,
       branch: filters.branch || undefined,
     }),
-    [filters.date, filters.branch],
+    [filters.date, filters.dateFrom, filters.dateTo, filters.branch],
   );
 
   const drinkOrderFilters = useMemo(
@@ -96,7 +98,9 @@ const EditorDrinkOrdersPage = () => {
   const updateStatusMutation = useUpdateDrinkOrderStatus();
   const updateDrinkOrderMutation = useUpdateDrinkOrder();
   const markAllCompletedMutation = useBulkUpdateAllOrdersStatus();
-  const hasDateOrBranchFilter = Boolean(filters.date || filters.branch);
+  const hasDateOrBranchFilter = Boolean(
+    filters.date || filters.dateFrom || filters.branch,
+  );
 
   const drinkOrders = drinkOrdersData?.drinkOrders ?? [];
   const totalPages = drinkOrdersData?.pagination.pages ?? 1;
@@ -175,7 +179,10 @@ const EditorDrinkOrdersPage = () => {
     markAllCompletedMutation.mutate({
       status: "completed",
       scope,
-      date: filters.date || undefined,
+      // Same date scope as the list on screen ("This week" is a range)
+      date: countBaseFilters.date,
+      dateFrom: countBaseFilters.dateFrom,
+      dateTo: countBaseFilters.dateTo,
       branch: filters.branch || undefined,
       includeDrinkOrders,
     });

@@ -238,6 +238,9 @@ export interface DrinkOrderFormData {
 
 export interface DrinkOrderFilters {
   date?: string;
+  /** Inclusive YYYY-MM-DD range; used when `date` is not set. */
+  dateFrom?: string;
+  dateTo?: string;
   branch?: string;
   status?: OrderStatus | "all";
   page?: number;
@@ -247,6 +250,9 @@ export interface DrinkOrderFilters {
 
 export interface OrderFilters {
   date?: string;
+  /** Inclusive YYYY-MM-DD range; used when `date` is not set. */
+  dateFrom?: string;
+  dateTo?: string;
   month?: number;
   year?: number;
   branch?: string;

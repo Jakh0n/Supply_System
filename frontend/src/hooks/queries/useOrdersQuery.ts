@@ -126,6 +126,8 @@ export function useBulkUpdateAllOrdersStatus() {
       status: OrderStatus;
       scope: "all" | "filtered";
       date?: string;
+      dateFrom?: string;
+      dateTo?: string;
       branch?: string;
       includeDrinkOrders?: boolean;
     }) => {
@@ -133,6 +135,8 @@ export function useBulkUpdateAllOrdersStatus() {
         status: options.status,
         scope: options.scope,
         date: options.date,
+        dateFrom: options.dateFrom,
+        dateTo: options.dateTo,
         branch: options.branch,
       });
 
@@ -142,6 +146,8 @@ export function useBulkUpdateAllOrdersStatus() {
           status: options.status,
           scope: options.scope,
           date: options.date,
+          dateFrom: options.dateFrom,
+          dateTo: options.dateTo,
           branch: options.branch,
         });
         drinkUpdated = drinkResult.updatedCount;
@@ -158,6 +164,21 @@ export function useBulkUpdateAllOrdersStatus() {
       const drinkPart =
         data.drinkUpdated > 0 ? ` and ${data.drinkUpdated} drink orders` : "";
       toast.success(`Updated ${ordersCount} orders${drinkPart} to completed`);
+    },
+    onError: (error) => {
+      toast.error(getErrorMessage(handleApiError(error)));
+    },
+  });
+}
+
+export function useDeleteOrder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => ordersApi.deleteOrder(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
+      toast.success("Order deleted");
     },
     onError: (error) => {
       toast.error(getErrorMessage(handleApiError(error)));

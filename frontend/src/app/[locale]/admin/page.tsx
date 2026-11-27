@@ -23,6 +23,7 @@ import {
 	ProductInsights as ProductInsightsType,
 } from '@/types'
 import React, { useCallback, useEffect, useState } from 'react'
+import { toLocalDateString } from '@/lib/localDate'
 
 const AdminDashboard: React.FC = () => {
 	const [stats, setStats] = useState<DashboardStatsType | null>(null)
@@ -137,7 +138,7 @@ const AdminDashboard: React.FC = () => {
 
 			switch (timeframe) {
 				case 'daily':
-					const today = now.toISOString().split('T')[0]
+					const today = toLocalDateString(now)
 					ordersResponse = await ordersApi.getOrders({
 						date: today,
 						limit: 1000,
@@ -151,8 +152,8 @@ const AdminDashboard: React.FC = () => {
 						now.setDate(now.getDate() - now.getDay())
 					)
 					const endOfWeek = new Date(now.setDate(startOfWeek.getDate() + 6))
-					const startDate = startOfWeek.toISOString().split('T')[0]
-					const endDate = endOfWeek.toISOString().split('T')[0]
+					const startDate = toLocalDateString(startOfWeek)
+					const endDate = toLocalDateString(endOfWeek)
 
 					ordersResponse = await ordersApi.getOrders({
 						date: startDate,
@@ -318,7 +319,7 @@ const AdminDashboard: React.FC = () => {
 
 			switch (timeframe) {
 				case 'daily':
-					const today = now.toISOString().split('T')[0]
+					const today = toLocalDateString(now)
 					ordersResponse = await ordersApi.getOrders({
 						date: today,
 						limit: 1000,
@@ -331,8 +332,8 @@ const AdminDashboard: React.FC = () => {
 						now.setDate(now.getDate() - now.getDay())
 					)
 					const endOfWeek = new Date(now.setDate(startOfWeek.getDate() + 6))
-					const startDate = startOfWeek.toISOString().split('T')[0]
-					const endDate = endOfWeek.toISOString().split('T')[0]
+					const startDate = toLocalDateString(startOfWeek)
+					const endDate = toLocalDateString(endOfWeek)
 
 					ordersResponse = await ordersApi.getOrders({
 						date: startDate,

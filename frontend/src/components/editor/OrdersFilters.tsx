@@ -15,6 +15,8 @@ import { OrderFilters, OrderStatus } from "@/types";
 import { Download, FileText, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
+import { getDateFilterParams } from "@/lib/orderDateFilters";
+import type { ChecklistLayout } from "@/services/orders/ordersChecklistPdf";
 import {
   editorHorizontalScroll,
   editorSnapItem,
@@ -26,7 +28,7 @@ interface OrdersFiltersProps {
   loading: boolean;
   onFiltersChange: (filters: OrderFilters) => void;
   onDownloadCSV?: () => void;
-  onDownloadPDF?: () => void;
+  onDownloadPDF?: (layout: ChecklistLayout) => void;
   hideStatusFilter?: boolean;
 }
 
@@ -61,30 +63,36 @@ const OrdersFilters: React.FC<OrdersFiltersProps> = ({
     fetchBranches();
   }, [fetchBranches]);
 
-  const getTodayDate = () => new Date().toISOString().split("T")[0];
+  // "This week" is a Monday–Sunday range; today/yesterday are single days.
+  const quickFilters = (["today", "yesterday", "thisWeek"] as const).map(
+    (labelKey) => ({
+      labelKey,
+      params: getDateFilterParams(
+        labelKey === "thisWeek" ? "weekly" : labelKey,
+      ),
+    }),
+  );
 
-  const getYesterdayDate = () => {
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    return yesterday.toISOString().split("T")[0];
-  };
+  const isPresetActive = (params: Pick<OrderFilters, "date" | "dateFrom" | "dateTo">) =>
+    params.date
+      ? filters.date === params.date
+      : Boolean(params.dateFrom) &&
+        filters.dateFrom === params.dateFrom &&
+        filters.dateTo === params.dateTo;
 
-  const getThisWeekStart = () => {
-    const today = new Date();
-    const firstDayOfWeek = new Date(
-      today.setDate(today.getDate() - today.getDay()),
-    );
-    return firstDayOfWeek.toISOString().split("T")[0];
-  };
-
-  const quickFilters = [
-    { labelKey: "today" as const, date: getTodayDate() },
-    { labelKey: "yesterday" as const, date: getYesterdayDate() },
-    { labelKey: "thisWeek" as const, date: getThisWeekStart() },
-  ];
+  const applyDateParams = (
+    params: Pick<OrderFilters, "date" | "dateFrom" | "dateTo">,
+  ) =>
+    onFiltersChange({
+      ...filters,
+      date: params.date ?? "",
+      dateFrom: params.dateFrom,
+      dateTo: params.dateTo,
+      page: 1,
+    });
 
   const activeFiltersCount = [
-    filters.date,
+    filters.date || filters.dateFrom,
     filters.branch,
     !hideStatusFilter && filters.status !== "all" ? filters.status : null,
   ].filter(Boolean).length;
@@ -92,6 +100,8 @@ const OrdersFilters: React.FC<OrdersFiltersProps> = ({
   const clearAllFilters = () => {
     onFiltersChange({
       date: "",
+      dateFrom: undefined,
+      dateTo: undefined,
       branch: "",
       status: "all" as OrderStatus | "all",
       page: 1,
@@ -108,12 +118,11 @@ const OrdersFilters: React.FC<OrdersFiltersProps> = ({
           {quickFilters.map((preset) => (
             <Button
               key={preset.labelKey}
-              variant={filters.date === preset.date ? "default" : "outline"}
-              onClick={() =>
-                onFiltersChange({ ...filters, date: preset.date, page: 1 })
-              }
+              variant={isPresetActive(preset.params) ? "default" : "outline"}
+              aria-pressed={isPresetActive(preset.params)}
+              onClick={() => applyDateParams(preset.params)}
               className={`${editorSnapItem} ${editorTouchCompact} px-3 whitespace-nowrap ${
-                filters.date === preset.date
+                isPresetActive(preset.params)
                   ? "bg-blue-600 hover:bg-blue-700 text-white"
                   : ""
               }`}
@@ -156,13 +165,7 @@ const OrdersFilters: React.FC<OrdersFiltersProps> = ({
           <Input
             type="date"
             value={filters.date || ""}
-            onChange={(e) =>
-              onFiltersChange({
-                ...filters,
-                date: e.target.value,
-                page: 1,
-              })
-            }
+            onChange={(e) => applyDateParams({ date: e.target.value })}
             className="h-10 text-base"
             disabled={loading}
           />
@@ -242,20 +245,30 @@ const OrdersFilters: React.FC<OrdersFiltersProps> = ({
               <span className="hidden sm:inline">{t("downloadCsv")}</span>
             </Button>
           )}
-          {onDownloadPDF && (
-            <Button
-              onClick={onDownloadPDF}
-              disabled={loading || !filters.date?.trim()}
-              className={`${editorTouchCompact} flex-1 sm:flex-none bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50`}
-              title={
-                !filters.date?.trim() ? t("pdfNeedsDate") : t("pdfForDate")
-              }
-            >
-              <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 shrink-0" />
-              <span className="sm:hidden">{t("pdf")}</span>
-              <span className="hidden sm:inline">{t("downloadPdf")}</span>
-            </Button>
-          )}
+          {onDownloadPDF &&
+            (
+              [
+                { layout: "picking", label: t("pickingList"), short: t("pickingShort") },
+                { layout: "branch", label: t("branchChecklist"), short: t("branchShort") },
+              ] as const
+            ).map(({ layout, label, short }) => (
+              <Button
+                key={layout}
+                onClick={() => onDownloadPDF(layout)}
+                disabled={loading || !filters.date?.trim()}
+                variant={layout === "picking" ? "default" : "outline"}
+                className={`${editorTouchCompact} flex-1 sm:flex-none disabled:opacity-50 ${
+                  layout === "picking"
+                    ? "bg-blue-600 hover:bg-blue-700 text-white"
+                    : ""
+                }`}
+                title={!filters.date?.trim() ? t("pdfNeedsDate") : label}
+              >
+                <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 shrink-0" />
+                <span className="sm:hidden">{short}</span>
+                <span className="hidden sm:inline">{label}</span>
+              </Button>
+            ))}
         </div>
       )}
     </div>

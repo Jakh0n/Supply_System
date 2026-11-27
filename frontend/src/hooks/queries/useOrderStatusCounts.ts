@@ -15,11 +15,13 @@ const STATUS_KEYS: OrderStatusFilter[] = [
 ]
 
 function buildFilters(
-	base: Pick<OrderFilters, 'date' | 'branch'>,
+	base: Pick<OrderFilters, 'date' | 'dateFrom' | 'dateTo' | 'branch'>,
 	status: OrderStatusFilter
 ): OrderFilters {
 	return {
 		date: base.date,
+		dateFrom: base.dateFrom,
+		dateTo: base.dateTo,
 		branch: base.branch,
 		status: status === 'all' ? undefined : status,
 		page: 1,
@@ -28,7 +30,7 @@ function buildFilters(
 }
 
 export function useOrderStatusCounts(
-	baseFilters: Pick<OrderFilters, 'date' | 'branch'>,
+	baseFilters: Pick<OrderFilters, 'date' | 'dateFrom' | 'dateTo' | 'branch'>,
 	options?: { enabled?: boolean }
 ) {
 	const enabled = options?.enabled ?? true

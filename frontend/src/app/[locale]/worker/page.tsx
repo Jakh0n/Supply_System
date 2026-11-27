@@ -2,38 +2,35 @@
 
 import DashboardLayout from '@/components/shared/DashboardLayout'
 import ProtectedRoute from '@/components/shared/ProtectedRoute'
-import {
-	QuickActionSkeleton,
-	WorkerDashboardHeaderSkeleton,
-} from '@/components/skeletonLoadings/worker'
+import HolidayDayNotice from '@/components/worker/HolidayDayNotice'
+import OrderDetailsModal from '@/components/worker/OrderDetailsModal'
+import QuickActions from '@/components/worker/QuickActions'
+import RecentOrdersList from '@/components/worker/RecentOrdersList'
 import { useAuth } from '@/contexts/AuthContext'
-import { useOrderDetail, useOrdersList } from '@/hooks/queries'
-import {
-	getDateFilterValue,
-	WorkerDateFilter,
-} from '@/lib/orderDateFilters'
-import React, { lazy, Suspense, useMemo, useState } from 'react'
-
-const WorkerDashboardHeader = lazy(
-	() => import('@/components/worker/WorkerDashboardHeader')
-)
-const QuickActions = lazy(() => import('@/components/worker/QuickActions'))
-const HolidayDayNotice = lazy(
-	() => import('@/components/worker/HolidayDayNotice')
-)
-const RecentOrdersList = lazy(
-	() => import('@/components/worker/RecentOrdersList')
-)
-const OrderDetailsModal = lazy(
-	() => import('@/components/worker/OrderDetailsModal')
-)
+import { useOrdersList } from '@/hooks/queries'
+import { useRouter } from '@/i18n/navigation'
+import { getLocalToday } from '@/lib/localDate'
+import { getDateFilterParams, WorkerDateFilter } from '@/lib/orderDateFilters'
+import { queryKeys } from '@/lib/queryKeys'
+import { getWorkerBranch } from '@/lib/workerBranch'
+import { Order } from '@/types'
+import { useQueryClient } from '@tanstack/react-query'
+import React, { useMemo, useState } from 'react'
 
 const ORDERS_PER_PAGE = 7
 
+function getGreeting(): string {
+	const hour = new Date().getHours()
+	if (hour < 12) return 'Good morning'
+	if (hour < 18) return 'Good afternoon'
+	return 'Good evening'
+}
+
 const WorkerDashboard: React.FC = () => {
 	const { user } = useAuth()
-	const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null)
-	const [isModalOpen, setIsModalOpen] = useState(false)
+	const router = useRouter()
+	const queryClient = useQueryClient()
+	const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
 	const [currentPage, setCurrentPage] = useState(1)
 	const [dateFilter, setDateFilter] = useState<WorkerDateFilter>('all')
 
@@ -41,82 +38,64 @@ const WorkerDashboard: React.FC = () => {
 		() => ({
 			page: currentPage,
 			limit: ORDERS_PER_PAGE,
-			date: getDateFilterValue(dateFilter),
+			...getDateFilterParams(dateFilter),
 		}),
 		[currentPage, dateFilter]
 	)
 
-	const {
-		data: ordersData,
-		isLoading,
-		isFetching,
-		isError,
-		refetch,
-	} = useOrdersList(orderFilters)
-
-	const { data: orderDetailData } = useOrderDetail(
-		isModalOpen ? selectedOrderId : null
-	)
-
-	const handleViewOrder = (orderId: string) => {
-		setSelectedOrderId(orderId)
-		setIsModalOpen(true)
-	}
-
-	const handlePageChange = (newPage: number) => {
-		setCurrentPage(newPage)
-	}
+	const { data, isLoading, isFetching, isError, refetch } = useOrdersList(orderFilters)
 
 	const handleDateFilterChange = (filter: WorkerDateFilter) => {
 		setDateFilter(filter)
 		setCurrentPage(1)
 	}
 
-	const handleCloseModal = () => {
-		setIsModalOpen(false)
-		setSelectedOrderId(null)
+	// Keep the open dialog and cached lists in sync after a receipt check.
+	const handleOrderUpdated = (updated: Order) => {
+		setSelectedOrder(updated)
+		queryClient.invalidateQueries({ queryKey: queryKeys.orders.all })
 	}
+
+	const branch = getWorkerBranch(user)
 
 	return (
 		<ProtectedRoute requiredRole='worker'>
 			<DashboardLayout>
-				<div className='space-y-4 sm:space-y-6 md:space-y-8'>
-					<Suspense fallback={<WorkerDashboardHeaderSkeleton />}>
-						<WorkerDashboardHeader username={user?.username} />
-					</Suspense>
+				<div className='space-y-4 sm:space-y-6'>
+					<div>
+						<h1 className='text-2xl font-bold text-gray-900'>
+							{getGreeting()}, {user?.username}
+						</h1>
+						{branch && <p className='text-sm text-gray-500'>{branch}</p>}
+					</div>
 
-					<Suspense fallback={<QuickActionSkeleton />}>
-						<QuickActions />
-					</Suspense>
+					<QuickActions />
 
-					<Suspense fallback={<div className='h-16' />}>
-						<HolidayDayNotice
-							requestedDate={new Date().toISOString().split('T')[0]}
-						/>
-					</Suspense>
+					<HolidayDayNotice requestedDate={getLocalToday()} />
 
 					<RecentOrdersList
-						orders={ordersData?.orders ?? []}
-						totalOrders={ordersData?.pagination.total ?? 0}
+						orders={data?.orders ?? []}
+						totalOrders={data?.pagination.total ?? 0}
 						currentPage={currentPage}
-						totalPages={ordersData?.pagination.pages ?? 1}
-						loading={isLoading || isFetching}
-						error={isError ? 'Failed to load recent orders' : ''}
+						totalPages={data?.pagination.pages ?? 1}
+						loading={isFetching}
+						initialLoading={isLoading}
+						error={isError}
 						dateFilter={dateFilter}
-						onViewOrder={handleViewOrder}
-						onPageChange={handlePageChange}
+						onViewOrder={setSelectedOrder}
+						onPageChange={setCurrentPage}
 						onDateFilterChange={handleDateFilterChange}
 						onRetry={() => refetch()}
 					/>
 				</div>
 
-				<Suspense fallback={<div></div>}>
-					<OrderDetailsModal
-						order={orderDetailData?.order ?? null}
-						isOpen={isModalOpen}
-						onClose={handleCloseModal}
-					/>
-				</Suspense>
+				<OrderDetailsModal
+					order={selectedOrder}
+					isOpen={selectedOrder !== null}
+					onClose={() => setSelectedOrder(null)}
+					onEdit={order => router.push(`/worker/orders/${order._id}/edit`)}
+					onOrderUpdated={handleOrderUpdated}
+				/>
 			</DashboardLayout>
 		</ProtectedRoute>
 	)

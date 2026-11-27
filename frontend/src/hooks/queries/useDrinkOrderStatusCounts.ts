@@ -15,11 +15,13 @@ const STATUS_KEYS: OrderStatusFilter[] = [
 ]
 
 function buildFilters(
-	base: Pick<DrinkOrderFilters, 'date' | 'branch'>,
+	base: Pick<DrinkOrderFilters, 'date' | 'dateFrom' | 'dateTo' | 'branch'>,
 	status: OrderStatusFilter
 ): DrinkOrderFilters {
 	return {
 		date: base.date,
+		dateFrom: base.dateFrom,
+		dateTo: base.dateTo,
 		branch: base.branch,
 		status: status === 'all' ? undefined : status,
 		page: 1,
@@ -29,7 +31,7 @@ function buildFilters(
 }
 
 export function useDrinkOrderStatusCounts(
-	baseFilters: Pick<DrinkOrderFilters, 'date' | 'branch'>,
+	baseFilters: Pick<DrinkOrderFilters, 'date' | 'dateFrom' | 'dateTo' | 'branch'>,
 	options?: { enabled?: boolean }
 ) {
 	const enabled = options?.enabled ?? true

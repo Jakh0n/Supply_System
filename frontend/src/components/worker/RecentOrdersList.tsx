@@ -1,28 +1,15 @@
-import { RecentOrdersListSkeleton } from '@/components/skeletonLoadings/worker'
 import { Button } from '@/components/ui/button'
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from '@/components/ui/card'
-import { Order } from '@/types'
-import {
-	Calendar,
-	CalendarDays,
-	Clock,
-	Package,
-	RefreshCw,
-	ShoppingCart,
-	X,
-} from 'lucide-react'
 import { Link } from '@/i18n/navigation'
+import {
+	WORKER_DATE_FILTER_OPTIONS,
+	WorkerDateFilter,
+} from '@/lib/orderDateFilters'
+import { Order } from '@/types'
+import { AlertCircle, Loader2, ShoppingCart } from 'lucide-react'
 import React from 'react'
-import EmptyOrdersState from './EmptyOrdersState'
-import ErrorState from './ErrorState'
-import OrderCard from './OrderCard'
+import { FilterChips } from './FilterChips'
 import Pagination from './Pagination'
+import { WorkerOrderRow } from './WorkerOrderRow'
 
 interface RecentOrdersListProps {
 	orders: Order[]
@@ -30,13 +17,12 @@ interface RecentOrdersListProps {
 	currentPage: number
 	totalPages: number
 	loading: boolean
-	error: string
-	dateFilter: 'all' | 'today' | 'yesterday' | 'weekly'
-	onViewOrder: (orderId: string) => void
+	initialLoading: boolean
+	error: boolean
+	dateFilter: WorkerDateFilter
+	onViewOrder: (order: Order) => void
 	onPageChange: (page: number) => void
-	onDateFilterChange: (
-		dateFilter: 'all' | 'today' | 'yesterday' | 'weekly'
-	) => void
+	onDateFilterChange: (dateFilter: WorkerDateFilter) => void
 	onRetry: () => void
 }
 
@@ -46,6 +32,7 @@ const RecentOrdersList: React.FC<RecentOrdersListProps> = ({
 	currentPage,
 	totalPages,
 	loading,
+	initialLoading,
 	error,
 	dateFilter,
 	onViewOrder,
@@ -53,214 +40,100 @@ const RecentOrdersList: React.FC<RecentOrdersListProps> = ({
 	onDateFilterChange,
 	onRetry,
 }) => {
-	// Show skeleton during initial loading
-	if (loading && orders.length === 0) {
-		return <RecentOrdersListSkeleton />
-	}
-
-	// Quick filter functions
-	const applyQuickFilter = (
-		filterType: 'all' | 'today' | 'yesterday' | 'weekly'
-	) => {
-		onDateFilterChange(filterType)
-	}
-
-	const clearFilters = () => {
-		onDateFilterChange('all')
-	}
-
-	const activeFiltersCount = dateFilter !== 'all' ? 1 : 0
-
-	const getFilterDisplayName = (filter: string) => {
-		switch (filter) {
-			case 'today':
-				return 'Today'
-			case 'yesterday':
-				return 'Yesterday'
-			case 'weekly':
-				return 'This Week'
-			case 'all':
-				return 'All Time'
-			default:
-				return filter
-		}
-	}
-
-	const quickFilters = [
-		{
-			label: 'All Time',
-			action: () => applyQuickFilter('all'),
-			icon: Package,
-			color: 'bg-slate-600 hover:bg-slate-700',
-			activeColor: 'bg-slate-800',
-		},
-		{
-			label: 'Today',
-			action: () => applyQuickFilter('today'),
-			icon: Calendar,
-			color: 'bg-blue-600 hover:bg-blue-700',
-			activeColor: 'bg-blue-800',
-		},
-		{
-			label: 'Yesterday',
-			action: () => applyQuickFilter('yesterday'),
-			icon: Clock,
-			color: 'bg-purple-600 hover:bg-purple-700',
-			activeColor: 'bg-purple-800',
-		},
-		{
-			label: 'This Week',
-			action: () => applyQuickFilter('weekly'),
-			icon: CalendarDays,
-			color: 'bg-emerald-600 hover:bg-emerald-700',
-			activeColor: 'bg-emerald-800',
-		},
-	]
-
 	const renderContent = () => {
-		if (error) {
+		if (initialLoading) {
 			return (
-				<div className='text-center py-8 sm:py-12'>
-					<ErrorState error={error} onRetry={onRetry} retryText='Retry' />
+				<div className='flex h-40 items-center justify-center gap-3 text-gray-600'>
+					<Loader2 className='size-6 animate-spin' />
+					Loading orders…
 				</div>
 			)
 		}
-
-		if (orders.length === 0) {
-			return <EmptyOrdersState />
+		if (error) {
+			return (
+				<div className='flex flex-col items-center px-4 py-10 text-center'>
+					<AlertCircle className='mb-3 size-10 text-red-400' />
+					<p className='font-medium text-gray-900'>Couldn&apos;t load recent orders</p>
+					<Button variant='outline' onClick={onRetry} className='mt-4 h-11'>
+						Retry
+					</Button>
+				</div>
+			)
 		}
-
-		return (
-			<div className='space-y-6'>
-				{/* Orders List */}
-				<div className='space-y-4'>
-					{orders.map(order => (
-						<OrderCard
-							key={order._id}
-							order={order}
-							onViewOrder={onViewOrder}
-						/>
-					))}
-				</div>
-
-				{/* Pagination */}
-				<Pagination
-					currentPage={currentPage}
-					totalPages={totalPages}
-					totalItems={totalOrders}
-					onPageChange={onPageChange}
-					loading={loading}
-					itemName='orders'
-				/>
-
-				{/* View All Orders Link */}
-				<div className='pt-4 border-t border-gray-100'>
-					<Link href='/worker/orders' className='block'>
-						<Button className='w-full sm:w-auto bg-gradient-to-r from-blue-600 to-blue-700 sm:hover:from-blue-700 sm:hover:to-blue-800 text-white font-medium h-11 sm:h-10 text-sm sm:text-base shadow-lg sm:hover:shadow-xl transition-all duration-200 sm:hover:scale-105'>
-							<ShoppingCart className='h-4 w-4 mr-2' />
-							View All Orders
+		if (orders.length === 0) {
+			return (
+				<div className='flex flex-col items-center px-4 py-10 text-center'>
+					<ShoppingCart className='mb-3 size-10 text-gray-300' />
+					<p className='font-medium text-gray-900'>
+						{dateFilter === 'all' ? 'No orders yet' : 'No orders for this period'}
+					</p>
+					{dateFilter === 'all' ? (
+						<Button
+							asChild
+							className='mt-4 h-11 bg-blue-600 text-white hover:bg-blue-700'
+						>
+							<Link href='/worker/new-order'>Place your first order</Link>
 						</Button>
-					</Link>
+					) : (
+						<Button
+							variant='outline'
+							onClick={() => onDateFilterChange('all')}
+							className='mt-4 h-11'
+						>
+							Show all orders
+						</Button>
+					)}
 				</div>
-			</div>
+			)
+		}
+		return (
+			<ul className='divide-y divide-gray-100'>
+				{orders.map(order => (
+					<WorkerOrderRow key={order._id} order={order} onView={onViewOrder} />
+				))}
+			</ul>
 		)
 	}
 
 	return (
-		<Card className='shadow-lg border-0 bg-gradient-to-br from-white to-gray-50'>
-			<CardHeader className='p-4 sm:p-6 md:p-8 pb-3 sm:pb-4'>
-				<div className='flex flex-col gap-4 sm:gap-6'>
-					<div className='flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3 sm:gap-4'>
-						<div>
-							<CardTitle className='text-lg sm:text-xl md:text-2xl flex items-center gap-2 sm:gap-3 text-gray-900'>
-								<div className='p-2 bg-gradient-to-r from-blue-500 to-blue-600 rounded-xl shadow-lg'>
-									<ShoppingCart className='h-5 w-5 text-white' />
-								</div>
-								Recent Orders
-							</CardTitle>
-							<CardDescription className='text-sm sm:text-base mt-2 text-gray-600'>
-								Your latest order submissions
-								{totalOrders > 0 && (
-									<span className='font-medium text-blue-600'>
-										{' '}
-										• {totalOrders} total
-									</span>
-								)}
-							</CardDescription>
-						</div>
-						<Button
-							onClick={onRetry}
-							variant='ghost'
-							size='sm'
-							className='h-10 w-10 p-0 self-center sm:self-start rounded-full sm:hover:bg-blue-50 sm:hover:text-blue-600 transition-colors'
-							disabled={loading}
-						>
-							<RefreshCw
-								className={`h-5 w-5 ${loading ? 'animate-spin' : ''}`}
-							/>
-						</Button>
-					</div>
-
-					{/* Enhanced Quick Filters */}
-					<div className='space-y-4'>
-						<div>
-							<span className='text-sm font-semibold text-gray-700 bg-gray-100 px-3 py-1 rounded-full'>
-								Quick Filters
-							</span>
-						</div>
-						<div className='flex flex-wrap items-center gap-2 sm:gap-3'>
-							{quickFilters.map((filter, index) => {
-								const isActive =
-									(filter.label === 'All Time' && dateFilter === 'all') ||
-									(filter.label === 'Today' && dateFilter === 'today') ||
-									(filter.label === 'Yesterday' &&
-										dateFilter === 'yesterday') ||
-									(filter.label === 'This Week' && dateFilter === 'weekly')
-
-								return (
-									<Button
-										key={index}
-										onClick={filter.action}
-										variant={isActive ? 'default' : 'outline'}
-										size='sm'
-										className={`h-8 sm:h-9 px-3 sm:px-4 text-xs sm:text-sm font-medium rounded-full transition-all duration-200 ${
-											isActive
-												? `${filter.activeColor} text-white shadow-lg`
-												: 'border-gray-200 sm:hover:border-gray-300 sm:hover:bg-gray-50'
-										}`}
-									>
-										<filter.icon className='h-4 w-4 mr-2' />
-										{filter.label}
-									</Button>
-								)
-							})}
-						</div>
-
-						{/* Active Filters Display */}
-						{activeFiltersCount > 0 && (
-							<div className='flex flex-wrap items-center gap-2 sm:gap-3 p-3 sm:p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-100'>
-								<span className='text-sm font-semibold text-blue-700'>
-									Active Filter:
-								</span>
-								<div className='flex items-center gap-2 px-3 py-1.5 bg-white text-blue-800 rounded-full text-sm font-medium shadow-sm'>
-									<Calendar className='h-4 w-4' />
-									{getFilterDisplayName(dateFilter)}
-									<Button
-										onClick={clearFilters}
-										variant='ghost'
-										size='sm'
-										className='h-5 w-5 p-0 ml-1 sm:hover:bg-blue-100 text-blue-600 rounded-full'
-									>
-										<X className='h-3 w-3' />
-									</Button>
-								</div>
-							</div>
-						)}
-					</div>
+		<section
+			className='rounded-xl border border-gray-200 bg-white pb-4 shadow-sm'
+			aria-label='Recent orders'
+		>
+			<div className='flex flex-col gap-3 border-b border-gray-200 p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4'>
+				<div className='flex items-center gap-2'>
+					<h2 className='text-lg font-semibold text-gray-900'>Recent orders</h2>
+					{loading && !initialLoading && (
+						<Loader2 className='size-4 animate-spin text-gray-400' />
+					)}
 				</div>
-			</CardHeader>
-			<CardContent className='p-4 sm:p-6 md:p-8 pt-0'>{renderContent()}</CardContent>
-		</Card>
+				<FilterChips
+					label='Filter by delivery date'
+					options={WORKER_DATE_FILTER_OPTIONS}
+					value={dateFilter}
+					onChange={onDateFilterChange}
+				/>
+			</div>
+
+			{renderContent()}
+
+			<Pagination
+				currentPage={currentPage}
+				totalPages={totalPages}
+				totalItems={totalOrders}
+				onPageChange={onPageChange}
+				loading={loading}
+				itemName='orders'
+			/>
+
+			{orders.length > 0 && (
+				<div className='px-4 pt-4'>
+					<Button asChild variant='outline' className='h-11 w-full sm:w-auto'>
+						<Link href='/worker/orders'>All my orders</Link>
+					</Button>
+				</div>
+			)}
+		</section>
 	)
 }
 

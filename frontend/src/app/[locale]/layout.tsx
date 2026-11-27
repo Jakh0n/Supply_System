@@ -12,14 +12,14 @@ import '../globals.css'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-	metadataBase: new URL('https://https://www.kingkebaborder.co.kr/'),
+	metadataBase: new URL('https://www.kingkebaborder.co.kr/'),
 	title: '👑 King Kebab Supply System',
 	description:
 		'Restaurant Supply Management System - Professional Supply Chain Management',
 	authors: [
 		{
 			name: 'Jakhon Yokubov',
-			url: 'https://https://jakhon.dev',
+			url: 'https://jakhon.dev',
 		},
 	],
 	icons: {

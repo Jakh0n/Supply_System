@@ -11,6 +11,18 @@ interface PaginationProps {
 	itemName?: string
 }
 
+/** Page numbers to show: first, last, and a window around the current page. */
+function getPageWindow(current: number, total: number): Array<number | 'gap'> {
+	const pages = new Set([1, total, current - 1, current, current + 1])
+	const sorted = [...pages].filter(p => p >= 1 && p <= total).sort((a, b) => a - b)
+	const result: Array<number | 'gap'> = []
+	sorted.forEach((page, i) => {
+		if (i > 0 && page - sorted[i - 1] > 1) result.push('gap')
+		result.push(page)
+	})
+	return result
+}
+
 const Pagination: React.FC<PaginationProps> = ({
 	currentPage,
 	totalPages,
@@ -22,69 +34,56 @@ const Pagination: React.FC<PaginationProps> = ({
 	if (totalPages <= 1) return null
 
 	return (
-		<div className='flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-gray-200'>
-			<div className='text-xs sm:text-sm text-gray-500 text-center sm:text-left'>
-				Showing page {currentPage} of {totalPages} ({totalItems} total{' '}
-				{itemName})
-			</div>
-			<div className='flex items-center space-x-2'>
+		<nav
+			className='flex flex-col items-center justify-between gap-3 border-t border-gray-200 px-4 pt-4 sm:flex-row'
+			aria-label='Pagination'
+		>
+			<p className='text-sm text-gray-500'>
+				Page {currentPage} of {totalPages} · {totalItems} {itemName}
+			</p>
+			<div className='flex items-center gap-1.5'>
 				<Button
 					variant='outline'
-					size='sm'
 					disabled={currentPage === 1 || loading}
 					onClick={() => onPageChange(currentPage - 1)}
-					className='flex items-center gap-1'
+					className='h-11 px-3'
+					aria-label='Previous page'
 				>
-					<ChevronLeft className='h-4 w-4' />
-					Previous
+					<ChevronLeft className='size-5' />
+					<span className='hidden sm:inline'>Previous</span>
 				</Button>
 
-				{/* Page numbers for larger screens */}
-				<div className='hidden sm:flex items-center space-x-1'>
-					{Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
-						const pageNum = i + 1
-						const isActive = pageNum === currentPage
-						return (
-							<Button
-								key={pageNum}
-								variant={isActive ? 'default' : 'outline'}
-								size='sm'
-								onClick={() => onPageChange(pageNum)}
-								className='w-8 h-8 p-0'
-								disabled={loading}
-							>
-								{pageNum}
-							</Button>
-						)
-					})}
-					{totalPages > 5 && (
-						<>
-							<span className='text-gray-400'>...</span>
-							<Button
-								variant={currentPage === totalPages ? 'default' : 'outline'}
-								size='sm'
-								onClick={() => onPageChange(totalPages)}
-								className='w-8 h-8 p-0'
-								disabled={loading}
-							>
-								{totalPages}
-							</Button>
-						</>
-					)}
-				</div>
+				{getPageWindow(currentPage, totalPages).map((page, i) =>
+					page === 'gap' ? (
+						<span key={`gap-${i}`} className='px-1 text-gray-400'>
+							…
+						</span>
+					) : (
+						<Button
+							key={page}
+							variant={page === currentPage ? 'default' : 'outline'}
+							onClick={() => onPageChange(page)}
+							className='size-11 p-0 tabular-nums'
+							disabled={loading}
+							aria-current={page === currentPage ? 'page' : undefined}
+						>
+							{page}
+						</Button>
+					)
+				)}
 
 				<Button
 					variant='outline'
-					size='sm'
 					disabled={currentPage === totalPages || loading}
 					onClick={() => onPageChange(currentPage + 1)}
-					className='flex items-center gap-1'
+					className='h-11 px-3'
+					aria-label='Next page'
 				>
-					Next
-					<ChevronRight className='h-4 w-4' />
+					<span className='hidden sm:inline'>Next</span>
+					<ChevronRight className='size-5' />
 				</Button>
 			</div>
-		</div>
+		</nav>
 	)
 }
 

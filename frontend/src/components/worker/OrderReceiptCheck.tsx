@@ -255,7 +255,7 @@ export default function OrderReceiptCheck({
 										type='button'
 										size='sm'
 										variant='outline'
-										className='h-9'
+										className='h-11 px-4'
 										onClick={() =>
 											updateLine(line.productId, {
 												receivedQuantity: line.orderedQuantity,
@@ -270,7 +270,7 @@ export default function OrderReceiptCheck({
 										type='button'
 										size='sm'
 										variant='outline'
-										className='h-9 text-red-700'
+										className='h-11 px-4 text-red-700'
 										onClick={() =>
 											updateLine(line.productId, {
 												receivedQuantity: 0,
@@ -299,7 +299,7 @@ export default function OrderReceiptCheck({
 												receivedQuantity: Number(event.target.value),
 											})
 										}
-										className='mt-1 h-11 sm:h-10'
+										className='mt-1 h-11'
 									/>
 								</div>
 								{isShort && (
@@ -319,7 +319,7 @@ export default function OrderReceiptCheck({
 												})
 											}
 											placeholder={t('discrepancyPlaceholder')}
-											className='mt-1 h-11 sm:h-10'
+											className='mt-1 h-11'
 										/>
 									</div>
 								)}
@@ -352,7 +352,7 @@ export default function OrderReceiptCheck({
 					type='button'
 					onClick={handleSubmit}
 					disabled={submitting}
-					className='h-11 sm:h-10 sm:min-w-[180px]'
+					className='h-11 sm:min-w-[180px]'
 				>
 					{submitting ? t('submitting') : t('submitReceipt')}
 				</Button>

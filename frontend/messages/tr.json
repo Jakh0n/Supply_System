@@ -153,7 +153,11 @@
 			"csv": "CSV",
 			"pdf": "PDF",
 			"pdfNeedsDate": "PDF indirmek için bir tarih seçin",
-			"pdfForDate": "Seçilen tarih için PDF indir"
+			"pdfForDate": "Seçilen tarih için PDF indir",
+			"pickingList": "Toplama listesi PDF",
+			"pickingShort": "Toplama",
+			"branchChecklist": "Şube kontrol listesi PDF",
+			"branchShort": "Şubeler"
 		},
 		"pagination": {
 			"orders": "sipariş",

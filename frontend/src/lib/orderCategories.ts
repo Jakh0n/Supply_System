@@ -9,6 +9,7 @@ export function getCategoryDisplayName(category: string): string {
     beverages: "Beverages",
     "packaging-materials": "Packaging Materials",
     "cleaning-materials": "Cleaning Materials",
+    vegetables: "Vegetables & Fruit",
     "desserts-drinks": "Desserts and Drinks",
     food: "Food",
     cleaning: "Cleaning",

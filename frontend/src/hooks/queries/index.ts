@@ -16,6 +16,7 @@ export {
 	useBulkUpdateAllOrdersStatus,
 	useBulkUpdateOrderStatus,
 	useDashboardStats,
+	useDeleteOrder,
 	useOrderDayContext,
 	useOrderDetail,
 	useOrdersList,

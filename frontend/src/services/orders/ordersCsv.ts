@@ -1,5 +1,6 @@
 import { formatDate } from '@/lib/formatDate'
 import { Order } from '@/types'
+import { toLocalDateString } from '@/lib/localDate'
 
 function escapeCsvField(field: string | number): string {
 	const str = String(field)
@@ -55,7 +56,7 @@ export function downloadOrdersCsv(orders: Order[], filename?: string): void {
 	link.setAttribute('href', url)
 	link.setAttribute(
 		'download',
-		filename ?? `orders_${new Date().toISOString().split('T')[0]}.csv`
+		filename ?? `orders_${toLocalDateString()}.csv`
 	)
 	link.style.visibility = 'hidden'
 	document.body.appendChild(link)

@@ -1,6 +1,6 @@
-import { Card, CardHeader } from '@/components/ui/card'
-import { CupSoda, LucideIcon, Plus, ShoppingCart, Users } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
+import { cn } from '@/lib/utils'
+import { CupSoda, LucideIcon, Plus, ShoppingCart, Users } from 'lucide-react'
 import React from 'react'
 
 interface QuickActionItem {
@@ -8,83 +8,80 @@ interface QuickActionItem {
 	title: string
 	description: string
 	icon: LucideIcon
-	iconBg: string
-	cardBg: string
+	primary?: boolean
 }
 
 const QUICK_ACTIONS: QuickActionItem[] = [
 	{
 		href: '/worker/new-order',
-		title: 'Create New Order',
-		description: 'Submit a new supply request for your branch',
+		title: 'New order',
+		description: 'Request supplies for your branch',
 		icon: Plus,
-		iconBg: 'from-green-500 to-green-600',
-		cardBg: 'from-white to-green-50',
-	},
-	{
-		href: '/worker/orders',
-		title: 'View My Orders',
-		description: 'Check the status of your submitted orders',
-		icon: ShoppingCart,
-		iconBg: 'from-blue-500 to-blue-600',
-		cardBg: 'from-white to-blue-50',
-	},
-	{
-		href: '/worker/all-orders',
-		title: 'All Team Orders',
-		description: 'View all orders from your team - perfect for coordination',
-		icon: Users,
-		iconBg: 'from-purple-500 to-purple-600',
-		cardBg: 'from-white to-purple-50',
+		primary: true,
 	},
 	{
 		href: '/worker/new-drink-order',
-		title: 'Create Drink Order',
-		description:
-			'Submit a drink-only request that is separate from supply orders',
+		title: 'New drink order',
+		description: 'Drinks only, sent separately',
 		icon: CupSoda,
-		iconBg: 'from-cyan-500 to-cyan-600',
-		cardBg: 'from-white to-cyan-50',
+	},
+	{
+		href: '/worker/orders',
+		title: 'My orders',
+		description: 'Status, edits and receipt checks',
+		icon: ShoppingCart,
+	},
+	{
+		href: '/worker/all-orders',
+		title: 'Team orders',
+		description: 'What other branches ordered',
+		icon: Users,
 	},
 ]
 
-const QuickActionCard: React.FC<{ action: QuickActionItem }> = ({ action }) => {
-	const Icon = action.icon
-
-	return (
-		<Link href={action.href} className='block h-full'>
-			<Card
-				className={`cursor-pointer h-full border-0 bg-gradient-to-br ${action.cardBg} shadow-md md:shadow-lg`}
-			>
-				<CardHeader className='p-4 sm:p-5 md:p-3.5 lg:p-4 xl:p-6'>
-					<div className='flex items-start gap-2.5 sm:gap-3 md:gap-2 lg:gap-2.5 xl:gap-3'>
-						<div
-							className={`p-2 sm:p-2.5 md:p-2 lg:p-2.5 xl:p-3 bg-gradient-to-br ${action.iconBg} rounded-lg md:rounded-xl shrink-0 shadow-md`}
-						>
-							<Icon className='h-4 w-4 sm:h-5 sm:w-5 md:h-4 md:w-4 lg:h-5 lg:w-5 xl:h-6 xl:w-6 text-white' />
-						</div>
-						<div className='min-w-0 flex-1'>
-							<h3 className='font-semibold text-gray-900 leading-snug text-sm sm:text-base md:text-[13px] lg:text-sm xl:text-lg'>
-								{action.title}
-							</h3>
-							<p className='text-xs sm:text-sm md:text-[11px] md:leading-snug lg:text-xs xl:text-sm text-gray-600 leading-relaxed mt-1.5 sm:mt-2 md:mt-1 lg:mt-1.5 xl:mt-2'>
-								{action.description}
-							</p>
-						</div>
-					</div>
-				</CardHeader>
-			</Card>
-		</Link>
-	)
-}
-
+/**
+ * Large tap targets for the worker's main tasks. "New order" is the one
+ * primary action; the rest share a quieter style.
+ */
 const QuickActions: React.FC = () => {
 	return (
-		<div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 md:gap-3 lg:gap-4 xl:gap-6'>
-			{QUICK_ACTIONS.map(action => (
-				<QuickActionCard key={action.href} action={action} />
+		<nav
+			className='grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4'
+			aria-label='Quick actions'
+		>
+			{QUICK_ACTIONS.map(({ href, title, description, icon: Icon, primary }) => (
+				<Link
+					key={href}
+					href={href}
+					className={cn(
+						'flex min-h-[88px] items-center gap-3 rounded-xl border p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2',
+						primary
+							? 'border-blue-600 bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800'
+							: 'border-gray-200 bg-white text-gray-900 shadow-sm hover:bg-gray-50 active:bg-gray-100'
+					)}
+				>
+					<span
+						className={cn(
+							'flex size-11 shrink-0 items-center justify-center rounded-lg',
+							primary ? 'bg-white/15' : 'bg-gray-100 text-gray-700'
+						)}
+					>
+						<Icon className='size-6' />
+					</span>
+					<span className='min-w-0'>
+						<span className='block text-base font-semibold leading-snug'>{title}</span>
+						<span
+							className={cn(
+								'mt-0.5 block text-sm leading-snug',
+								primary ? 'text-blue-100' : 'text-gray-500'
+							)}
+						>
+							{description}
+						</span>
+					</span>
+				</Link>
 			))}
-		</div>
+		</nav>
 	)
 }
 

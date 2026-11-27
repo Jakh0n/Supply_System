@@ -1,31 +1,47 @@
+import {
+	getLocalDateOffset,
+	getLocalToday,
+	toLocalDateString,
+} from '@/lib/localDate'
+import { OrderFilters } from '@/types'
+
 export type WorkerDateFilter = 'all' | 'today' | 'yesterday' | 'weekly'
 
-const getTodayDate = (): string => new Date().toISOString().split('T')[0]
+export const WORKER_DATE_FILTER_OPTIONS: Array<{
+	value: WorkerDateFilter
+	label: string
+}> = [
+	{ value: 'all', label: 'All time' },
+	{ value: 'today', label: 'Today' },
+	{ value: 'yesterday', label: 'Yesterday' },
+	{ value: 'weekly', label: 'This week' },
+]
 
-const getYesterdayDate = (): string => {
-	const yesterday = new Date()
-	yesterday.setDate(yesterday.getDate() - 1)
-	return yesterday.toISOString().split('T')[0]
+/** Monday and Sunday of the current week, as YYYY-MM-DD (local time). */
+function getThisWeekRange(): { dateFrom: string; dateTo: string } {
+	const monday = new Date()
+	const day = monday.getDay() // 0 = Sunday
+	monday.setDate(monday.getDate() - (day === 0 ? 6 : day - 1))
+	const sunday = new Date(monday)
+	sunday.setDate(monday.getDate() + 6)
+	return { dateFrom: toLocalDateString(monday), dateTo: toLocalDateString(sunday) }
 }
 
-const getWeeklyStartDate = (): string => {
-	const today = new Date()
-	const firstDay = today.getDate() - today.getDay()
-	const weekStart = new Date(today.setDate(firstDay))
-	return weekStart.toISOString().split('T')[0]
-}
-
-export function getDateFilterValue(
+/**
+ * Order-list date params for a quick filter. "This week" is a Monday–Sunday
+ * range (delivery dates can be in the future); the API's `date` param only ever matches a single day.
+ */
+export function getDateFilterParams(
 	filter: WorkerDateFilter
-): string | undefined {
+): Pick<OrderFilters, 'date' | 'dateFrom' | 'dateTo'> {
 	switch (filter) {
 		case 'today':
-			return getTodayDate()
+			return { date: getLocalToday() }
 		case 'yesterday':
-			return getYesterdayDate()
+			return { date: getLocalDateOffset(-1) }
 		case 'weekly':
-			return getWeeklyStartDate()
+			return getThisWeekRange()
 		default:
-			return undefined
+			return {}
 	}
 }
