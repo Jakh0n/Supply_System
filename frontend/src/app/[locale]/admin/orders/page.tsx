@@ -21,7 +21,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from '@/components/ui/select'
-import { ordersApi } from '@/lib/api'
+import { branchesApi, ordersApi } from '@/lib/api'
 import { PDFGenerator } from '@/lib/pdfGenerator'
 import { Order, OrderStatus } from '@/types'
 import {
@@ -34,19 +34,6 @@ import {
 } from 'lucide-react'
 import React, { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
-
-// Hardcoded branches for delivery
-const DELIVERY_BRANCHES = [
-	'Kondae New',
-	'Hongdae',
-	'Seulde',
-	'Seulde Tantuni',
-	'Gangnam',
-	'Kondae',
-	'Itewon',
-	'Paket',
-	'Posco',
-]
 
 // Helper function to format date
 const formatDate = (dateString: string): string => {
@@ -124,8 +111,9 @@ const OrdersManagement: React.FC = () => {
 	// Fetch branches
 	const fetchBranches = useCallback(async () => {
 		try {
-			// Use hardcoded branches instead of API call
-			setBranches(DELIVERY_BRANCHES)
+			// Real branch names (Branch docs + workers + names used on orders)
+			const response = await branchesApi.getBranchNames()
+			setBranches((response.branches || []).map(b => b.name))
 		} catch (err) {
 			console.error('Failed to fetch branches:', err)
 		}

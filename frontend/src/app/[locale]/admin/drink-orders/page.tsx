@@ -20,7 +20,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from '@/components/ui/select'
-import { drinkOrdersApi } from '@/lib/api'
+import { branchesApi, drinkOrdersApi } from '@/lib/api'
 import { DrinkOrder, Order, OrderStatus } from '@/types'
 import {
 	AlertCircle,
@@ -33,18 +33,6 @@ import {
 } from 'lucide-react'
 import React, { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
-
-const DELIVERY_BRANCHES = [
-	'Kondae New',
-	'Hongdae',
-	'Seulde',
-	'Seulde Tantuni',
-	'Gangnam',
-	'Kondae',
-	'Itewon',
-	'Paket',
-	'Posco',
-]
 
 const formatDate = (dateString: string): string => {
 	return new Date(dateString).toLocaleDateString('en-US', {
@@ -100,7 +88,14 @@ const getStatusDisplay = (status: OrderStatus) => {
 
 const DrinkOrdersManagement: React.FC = () => {
 	const [drinkOrders, setDrinkOrders] = useState<DrinkOrder[]>([])
-	const [branches] = useState<string[]>(DELIVERY_BRANCHES)
+	const [branches, setBranches] = useState<string[]>([])
+
+	useEffect(() => {
+		branchesApi
+			.getBranchNames()
+			.then(response => setBranches((response.branches || []).map(b => b.name)))
+			.catch(err => console.error('Failed to fetch branches:', err))
+	}, [])
 	const [loading, setLoading] = useState(true)
 	const [error, setError] = useState('')
 	const [selectedDate, setSelectedDate] = useState('')

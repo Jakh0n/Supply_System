@@ -245,30 +245,18 @@ const OrdersFilters: React.FC<OrdersFiltersProps> = ({
               <span className="hidden sm:inline">{t("downloadCsv")}</span>
             </Button>
           )}
-          {onDownloadPDF &&
-            (
-              [
-                { layout: "picking", label: t("pickingList"), short: t("pickingShort") },
-                { layout: "branch", label: t("branchChecklist"), short: t("branchShort") },
-              ] as const
-            ).map(({ layout, label, short }) => (
-              <Button
-                key={layout}
-                onClick={() => onDownloadPDF(layout)}
-                disabled={loading || !filters.date?.trim()}
-                variant={layout === "picking" ? "default" : "outline"}
-                className={`${editorTouchCompact} flex-1 sm:flex-none disabled:opacity-50 ${
-                  layout === "picking"
-                    ? "bg-blue-600 hover:bg-blue-700 text-white"
-                    : ""
-                }`}
-                title={!filters.date?.trim() ? t("pdfNeedsDate") : label}
-              >
-                <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 shrink-0" />
-                <span className="sm:hidden">{short}</span>
-                <span className="hidden sm:inline">{label}</span>
-              </Button>
-            ))}
+          {onDownloadPDF && (
+            <Button
+              onClick={() => onDownloadPDF("branch")}
+              disabled={loading || !filters.date?.trim()}
+              className={`${editorTouchCompact} flex-1 sm:flex-none disabled:opacity-50 bg-blue-600 hover:bg-blue-700 text-white`}
+              title={!filters.date?.trim() ? t("pdfNeedsDate") : t("branchChecklist")}
+            >
+              <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 shrink-0" />
+              <span className="sm:hidden">{t("branchShort")}</span>
+              <span className="hidden sm:inline">{t("branchChecklist")}</span>
+            </Button>
+          )}
         </div>
       )}
     </div>

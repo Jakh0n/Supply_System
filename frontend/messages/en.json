@@ -154,8 +154,6 @@
 			"pdf": "PDF",
 			"pdfNeedsDate": "Please select a date to download PDF",
 			"pdfForDate": "Download PDF for selected date",
-			"pickingList": "Picking list PDF",
-			"pickingShort": "Picking",
 			"branchChecklist": "Branch checklist PDF",
 			"branchShort": "Branches"
 		},

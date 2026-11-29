@@ -14,17 +14,55 @@ import { Activity, TrendingDown, TrendingUp } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-const DELIVERY_BRANCHES = [
-  "Kondae New",
-  "Hongdae",
-  "Seulde",
-  "Seulde Tantuni",
-  "Gangnam",
-  "Kondae",
-  "Itewon",
-  "Paket",
-  "Posco",
-];
+type BranchProductTotals = Record<
+  string,
+  Array<{ name: string; unit: string; quantity: number }>
+>;
+
+/**
+ * All orders requested in the month, summed per branch and product.
+ * Grouped by the branch name stored on each order, so every branch that
+ * actually ordered appears (no dependency on a predefined branch list).
+ */
+async function fetchMonthOrdersByBranch(
+  month: number,
+  year: number,
+): Promise<BranchProductTotals> {
+  const byBranch = new Map<
+    string,
+    Map<string, { name: string; unit: string; quantity: number }>
+  >();
+  const limit = 1000;
+  let page = 1;
+  let pages = 1;
+  do {
+    const res = await ordersApi.getOrders({ month, year, page, limit });
+    pages = res.pagination?.pages ?? 1;
+    for (const order of res.orders) {
+      const branch = order.branch?.trim() || "—";
+      const products = byBranch.get(branch) ?? new Map();
+      for (const item of order.items) {
+        const name = item.product?.name ?? "—";
+        const unit = item.product?.unit ?? "";
+        const key = `${name}|${unit}`;
+        const existing = products.get(key);
+        if (existing) existing.quantity += item.quantity;
+        else products.set(key, { name, unit, quantity: item.quantity });
+      }
+      byBranch.set(branch, products);
+    }
+    page++;
+  } while (page <= pages);
+
+  const data: BranchProductTotals = {};
+  for (const [branch, products] of byBranch) {
+    if (products.size === 0) continue;
+    data[branch] = [...products.values()].sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
+  }
+  return data;
+}
 
 const BranchPerformancePage: React.FC = () => {
   const [branchAnalytics, setBranchAnalytics] = useState<BranchAnalytics[]>([]);
@@ -168,47 +206,9 @@ const BranchPerformancePage: React.FC = () => {
   };
 
   const handleDownloadBranchOrdersPDF = useCallback(async () => {
-    const branchNames =
-      branchAnalytics.length > 0
-        ? branchAnalytics.map((b) => b.branch)
-        : DELIVERY_BRANCHES;
-    const data: Record<
-      string,
-      Array<{ name: string; unit: string; quantity: number }>
-    > = {};
-
     try {
       setPdfLoading(true);
-      for (const branchName of branchNames) {
-        const res = await ordersApi.getOrders({
-          branch: branchName,
-          month: selectedMonth,
-          year: selectedYear,
-          limit: 500,
-        });
-        const byProduct = new Map<
-          string,
-          { name: string; unit: string; quantity: number }
-        >();
-        for (const order of res.orders) {
-          for (const item of order.items) {
-            const name = item.product?.name ?? "—";
-            const unit = item.product?.unit ?? "";
-            const key = `${name}|${unit}`;
-            const existing = byProduct.get(key);
-            if (existing) {
-              existing.quantity += item.quantity;
-            } else {
-              byProduct.set(key, { name, unit, quantity: item.quantity });
-            }
-          }
-        }
-        if (byProduct.size > 0) {
-          data[branchName] = Array.from(byProduct.values()).sort((a, b) =>
-            a.name.localeCompare(b.name),
-          );
-        }
-      }
+      const data = await fetchMonthOrdersByBranch(selectedMonth, selectedYear);
       const monthLabel =
         monthOptions.find((m) => m.value === selectedMonth)?.label ??
         String(selectedMonth);
@@ -226,50 +226,12 @@ const BranchPerformancePage: React.FC = () => {
     } finally {
       setPdfLoading(false);
     }
-  }, [branchAnalytics, selectedMonth, selectedYear, monthOptions]);
+  }, [selectedMonth, selectedYear, monthOptions]);
 
   const handleDownloadBranchOrdersExcel = useCallback(async () => {
-    const branchNames =
-      branchAnalytics.length > 0
-        ? branchAnalytics.map((b) => b.branch)
-        : DELIVERY_BRANCHES;
-    const data: Record<
-      string,
-      Array<{ name: string; unit: string; quantity: number }>
-    > = {};
-
     try {
       setExcelLoading(true);
-      for (const branchName of branchNames) {
-        const res = await ordersApi.getOrders({
-          branch: branchName,
-          month: selectedMonth,
-          year: selectedYear,
-          limit: 500,
-        });
-        const byProduct = new Map<
-          string,
-          { name: string; unit: string; quantity: number }
-        >();
-        for (const order of res.orders) {
-          for (const item of order.items) {
-            const name = item.product?.name ?? "—";
-            const unit = item.product?.unit ?? "";
-            const key = `${name}|${unit}`;
-            const existing = byProduct.get(key);
-            if (existing) {
-              existing.quantity += item.quantity;
-            } else {
-              byProduct.set(key, { name, unit, quantity: item.quantity });
-            }
-          }
-        }
-        if (byProduct.size > 0) {
-          data[branchName] = Array.from(byProduct.values()).sort((a, b) =>
-            a.name.localeCompare(b.name),
-          );
-        }
-      }
+      const data = await fetchMonthOrdersByBranch(selectedMonth, selectedYear);
       const monthLabel =
         monthOptions.find((m) => m.value === selectedMonth)?.label ??
         String(selectedMonth);
@@ -286,7 +248,7 @@ const BranchPerformancePage: React.FC = () => {
     } finally {
       setExcelLoading(false);
     }
-  }, [branchAnalytics, selectedMonth, selectedYear, monthOptions]);
+  }, [selectedMonth, selectedYear, monthOptions]);
 
   if (loading) {
     return (

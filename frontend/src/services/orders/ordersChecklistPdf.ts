@@ -445,7 +445,7 @@ function renderBranchChecklist(
 		if (y + height > bottom) nextColumn()
 	}
 
-	const drawBranchBar = (summary: BranchSummary, continued: boolean) => {
+	const drawBranchBar = (summary: BranchSummary) => {
 		const x = columnX()
 		pdf.setFillColor(35, 35, 35)
 		pdf.rect(x, y, columnWidth, FLOW.branchBar, 'F')
@@ -457,8 +457,7 @@ function renderBranchChecklist(
 		const rightWidth = pdf.getTextWidth(right)
 		pdf.text(right, x + columnWidth - 1.5, y + 4, { align: 'right' })
 		pdf.setFontSize(8)
-		const title = continued ? `${summary.branch} (cont.)` : summary.branch
-		pdf.text(fitText(pdf, title, columnWidth - rightWidth - 5), x + 1.5, y + 4.2)
+		pdf.text(fitText(pdf, summary.branch, columnWidth - rightWidth - 5), x + 1.5, y + 4.2)
 		pdf.setTextColor(0)
 		y += FLOW.branchBar + 1.2
 	}
@@ -466,7 +465,7 @@ function renderBranchChecklist(
 	branches.forEach(summary => {
 		// Bar + first category + first line must start together.
 		ensureRoom(FLOW.branchBar + FLOW.categoryHeight + FLOW.lineHeight * 2)
-		drawBranchBar(summary, false)
+		drawBranchBar(summary)
 
 		if (summary.notes.length > 0) {
 			pdf.setFont(FONT, 'italic')
@@ -481,11 +480,11 @@ function renderBranchChecklist(
 		}
 
 		groupByCategory(summary.lines).forEach(group => {
-			const drawCategoryLabel = (continued: boolean) => {
+			const drawCategoryLabel = () => {
 				pdf.setFont(FONT, 'bold')
 				pdf.setFontSize(6.5)
 				pdf.setTextColor(95)
-				pdf.text(continued ? `${group.category} (cont.)` : group.category, columnX(), y + 2.6)
+				pdf.text(group.category, columnX(), y + 2.6)
 				pdf.setTextColor(0)
 				pdf.setDrawColor(200)
 				pdf.setLineWidth(0.15)
@@ -494,8 +493,7 @@ function renderBranchChecklist(
 			}
 
 			ensureRoom(FLOW.categoryHeight + FLOW.lineHeight)
-			if (y === top) drawBranchBar(summary, true)
-			drawCategoryLabel(false)
+			drawCategoryLabel()
 
 			group.items.forEach(line => {
 				pdf.setFont(FONT, 'normal')
@@ -506,12 +504,9 @@ function renderBranchChecklist(
 					nameLines[1] = fitText(pdf, nameLines[1], nameWidth)
 				}
 				const height = nameLines.length * FLOW.lineHeight
+				// A branch that runs past the column bottom just continues at the
+				// top of the next column, with no repeated branch/category header.
 				ensureRoom(height)
-				if (y === top) {
-					// Moved to a new column mid-category: repeat branch and category.
-					drawBranchBar(summary, true)
-					drawCategoryLabel(true)
-				}
 
 				const x = columnX()
 				const baseline = y + 2.6
