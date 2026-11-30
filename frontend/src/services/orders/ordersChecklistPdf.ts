@@ -147,13 +147,13 @@ function drawReportHeader(
 	branchCount: number
 ): number {
 	const pageWidth = pdf.internal.pageSize.getWidth()
-	const y = MARGIN + 4
+	const y = MARGIN + 5
 	pdf.setTextColor(0)
 	pdf.setFont(FONT, 'bold')
-	pdf.setFontSize(12)
+	pdf.setFontSize(15)
 	pdf.text(`${title} · ${reportDate}`, MARGIN, y)
 	pdf.setFont(FONT, 'normal')
-	pdf.setFontSize(8)
+	pdf.setFontSize(9)
 	pdf.text(
 		`${orders.length} orders · ${branchCount} branches · printed ${new Date().toLocaleString()}`,
 		pageWidth - MARGIN,
@@ -162,8 +162,8 @@ function drawReportHeader(
 	)
 	pdf.setDrawColor(0)
 	pdf.setLineWidth(0.4)
-	pdf.line(MARGIN, y + 2, pageWidth - MARGIN, y + 2)
-	return y + 6
+	pdf.line(MARGIN, y + 2.5, pageWidth - MARGIN, y + 2.5)
+	return y + 7
 }
 
 /** "page / total" on every page, written once the page count is known. */
@@ -175,7 +175,7 @@ function drawPageNumbers(pdf: jsPDF, reportDate: string): void {
 	for (let page = 1; page <= total; page++) {
 		pdf.setPage(page)
 		pdf.setFont(FONT, 'normal')
-		pdf.setFontSize(6.5)
+		pdf.setFontSize(8.5)
 		pdf.setTextColor(110)
 		pdf.text(`${reportDate}  ·  ${page} / ${total}`, pageWidth - MARGIN, pageHeight - 4, {
 			align: 'right',
@@ -402,13 +402,22 @@ function renderPickingList(
 // ---------------------------------------------------------------------------
 
 const FLOW = {
-	columns: 3,
-	gap: 5,
-	lineHeight: 3.5,
-	fontSize: 7,
-	branchBar: 6,
-	categoryHeight: 3.8,
-	checkbox: 2.3,
+	// Two wide columns instead of three: room for a readable font size.
+	columns: 2,
+	gap: 6,
+	lineHeight: 5,
+	fontSize: 10,
+	branchBar: 8,
+	categoryHeight: 5.2,
+	checkbox: 3.2,
+	qtyWidth: 22,
+}
+
+interface FlowLine {
+	name: string
+	unit: string
+	category: string
+	quantity: number
 }
 
 function renderBranchChecklist(
@@ -420,113 +429,136 @@ function renderBranchChecklist(
 	const pageWidth = pdf.internal.pageSize.getWidth()
 	const pageHeight = pdf.internal.pageSize.getHeight()
 	const columnWidth = (pageWidth - 2 * MARGIN - FLOW.gap * (FLOW.columns - 1)) / FLOW.columns
-	const bottom = pageHeight - MARGIN - 2
-	const qtyWidth = 15
-	const nameWidth = columnWidth - FLOW.checkbox - 1.5 - qtyWidth
+	const bottom = pageHeight - MARGIN - 3
+	const nameWidth = columnWidth - FLOW.checkbox - 2 - FLOW.qtyWidth
 
-	const pageTop = drawReportHeader(pdf, 'Branch checklist', reportDate, orders, branches.length)
-	let top = pageTop
+	let top = drawReportHeader(pdf, 'Branch checklist', reportDate, orders, branches.length)
 	let column = 0
 	let y = top
 
 	const columnX = () => MARGIN + column * (columnWidth + FLOW.gap)
 
+	const newPage = () => {
+		pdf.addPage()
+		column = 0
+		top = MARGIN + 2
+		y = top
+	}
+
 	const nextColumn = () => {
 		column++
-		if (column >= FLOW.columns) {
-			pdf.addPage()
-			column = 0
-			top = MARGIN + 2
-		}
-		y = top
+		if (column >= FLOW.columns) newPage()
+		else y = top
 	}
 
 	const ensureRoom = (height: number) => {
 		if (y + height > bottom) nextColumn()
 	}
 
-	const drawBranchBar = (summary: BranchSummary) => {
+	const drawBar = (title: string, right: string, dark = true) => {
 		const x = columnX()
-		pdf.setFillColor(35, 35, 35)
+		if (dark) pdf.setFillColor(35, 35, 35)
+		else pdf.setFillColor(0, 90, 160)
 		pdf.rect(x, y, columnWidth, FLOW.branchBar, 'F')
 		pdf.setTextColor(255)
 		pdf.setFont(FONT, 'bold')
 		pdf.setFontSize(8)
-		const right = `${summary.orderCount} ${summary.orderCount === 1 ? 'order' : 'orders'} · ${summary.lines.length} items`
-		pdf.setFontSize(6)
 		const rightWidth = pdf.getTextWidth(right)
-		pdf.text(right, x + columnWidth - 1.5, y + 4, { align: 'right' })
-		pdf.setFontSize(8)
-		pdf.text(fitText(pdf, summary.branch, columnWidth - rightWidth - 5), x + 1.5, y + 4.2)
+		pdf.text(right, x + columnWidth - 2, y + 5.3, { align: 'right' })
+		pdf.setFontSize(11)
+		pdf.text(fitText(pdf, title, columnWidth - rightWidth - 6), x + 2, y + 5.6)
 		pdf.setTextColor(0)
-		y += FLOW.branchBar + 1.2
+		y += FLOW.branchBar + 1.5
 	}
 
-	branches.forEach(summary => {
-		// Bar + first category + first line must start together.
-		ensureRoom(FLOW.branchBar + FLOW.categoryHeight + FLOW.lineHeight * 2)
-		drawBranchBar(summary)
-
-		if (summary.notes.length > 0) {
-			pdf.setFont(FONT, 'italic')
-			pdf.setFontSize(6.5)
-			const lines = pdf.splitTextToSize(
-				`Note: ${summary.notes.join(' / ')}`,
-				columnWidth
-			) as string[]
-			ensureRoom(lines.length * 3)
-			pdf.text(lines, columnX(), y + 2.2)
-			y += lines.length * 3 + 0.8
-		}
-
-		groupByCategory(summary.lines).forEach(group => {
-			const drawCategoryLabel = () => {
-				pdf.setFont(FONT, 'bold')
-				pdf.setFontSize(6.5)
-				pdf.setTextColor(95)
-				pdf.text(group.category, columnX(), y + 2.6)
-				pdf.setTextColor(0)
-				pdf.setDrawColor(200)
-				pdf.setLineWidth(0.15)
-				pdf.line(columnX(), y + 3.3, columnX() + columnWidth, y + 3.3)
-				y += FLOW.categoryHeight
-			}
-
+	const drawLines = (lines: FlowLine[]) => {
+		groupByCategory(lines).forEach(group => {
 			ensureRoom(FLOW.categoryHeight + FLOW.lineHeight)
-			drawCategoryLabel()
+			pdf.setFont(FONT, 'bold')
+			pdf.setFontSize(8.5)
+			pdf.setTextColor(80)
+			pdf.text(group.category.toUpperCase(), columnX(), y + 3.4)
+			pdf.setTextColor(0)
+			pdf.setDrawColor(170)
+			pdf.setLineWidth(0.2)
+			pdf.line(columnX(), y + 4.4, columnX() + columnWidth, y + 4.4)
+			y += FLOW.categoryHeight
 
+			let zebra = false
 			group.items.forEach(line => {
 				pdf.setFont(FONT, 'normal')
 				pdf.setFontSize(FLOW.fontSize)
 				// Long names wrap to a second line instead of being cut off.
 				const nameLines = (pdf.splitTextToSize(line.name, nameWidth) as string[]).slice(0, 2)
-				if (nameLines.length === 2) {
-					nameLines[1] = fitText(pdf, nameLines[1], nameWidth)
-				}
-				const height = nameLines.length * FLOW.lineHeight
-				// A branch that runs past the column bottom just continues at the
-				// top of the next column, with no repeated branch/category header.
+				if (nameLines.length === 2) nameLines[1] = fitText(pdf, nameLines[1], nameWidth)
+				const height = nameLines.length * FLOW.lineHeight + 0.6
+				// Content that runs past the column bottom continues at the top of
+				// the next column, with no repeated header.
 				ensureRoom(height)
 
 				const x = columnX()
-				const baseline = y + 2.6
-				drawCheckbox(pdf, x, baseline, FLOW.checkbox)
+				if (zebra) {
+					pdf.setFillColor(242, 242, 242)
+					pdf.rect(x, y, columnWidth, height, 'F')
+				}
+				zebra = !zebra
+				const baseline = y + 3.9
+				drawCheckbox(pdf, x + 0.5, baseline, FLOW.checkbox)
 				pdf.setFont(FONT, 'normal')
 				pdf.setFontSize(FLOW.fontSize)
-				pdf.text(nameLines, x + FLOW.checkbox + 1.5, baseline)
+				pdf.text(nameLines, x + FLOW.checkbox + 2, baseline, { lineHeightFactor: 1.2 })
 				pdf.setFont(FONT, 'bold')
+				pdf.setFontSize(FLOW.fontSize + 1)
 				pdf.text(
 					`${formatQuantity(line.quantity)} ${line.unit}`,
-					x + columnWidth,
+					x + columnWidth - 1,
 					baseline,
 					{ align: 'right' }
 				)
 				y += height
 			})
 		})
+	}
 
-		y += 3
+	branches.forEach(summary => {
+		// Bar + first category + first line must start together.
+		ensureRoom(FLOW.branchBar + FLOW.categoryHeight + FLOW.lineHeight * 2)
+		drawBar(
+			summary.branch,
+			`${summary.orderCount} ${summary.orderCount === 1 ? 'order' : 'orders'} · ${summary.lines.length} items`
+		)
+
+		if (summary.notes.length > 0) {
+			pdf.setFont(FONT, 'italic')
+			pdf.setFontSize(9)
+			const lines = pdf.splitTextToSize(
+				`Note: ${summary.notes.join(' / ')}`,
+				columnWidth
+			) as string[]
+			ensureRoom(lines.length * 4)
+			pdf.text(lines, columnX(), y + 3)
+			y += lines.length * 4 + 1
+		}
+
+		drawLines(summary.lines)
+		y += 4
 	})
+
+	// Grand total: every product across all branches, on its own page.
+	const totals = buildPickRows(branches)
+	if (totals.length === 0) return
+	newPage()
+	drawBar(
+		'TOTAL',
+		`${totals.length} products`,
+		false
+	)
+	drawLines(totals.map(row => ({
+		name: row.name,
+		unit: row.unit,
+		category: row.category,
+		quantity: row.total,
+	})))
 }
 
 // ---------------------------------------------------------------------------
